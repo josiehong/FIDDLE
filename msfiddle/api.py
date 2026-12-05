@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import sys
 import time
 import warnings
 from collections import OrderedDict
@@ -235,8 +236,8 @@ class MsFiddlePredictor:
     ) -> list[dict[str, Any]]:
         """Predict formula candidates for one native MS/MS spectrum.
 
-        ``extra_formulas`` seeds refinement with another tool's candidates
-        (see ``predict_batch``)."""
+        ``extra_formulas`` seeds refinement with another tool's candidates;
+        ``predict_batch`` also reports what became of each of them."""
 
         result = self.predict_batch(
             [
@@ -1317,6 +1318,7 @@ def predict_from_spectrum(
     top_k: int = 5,
     instrument_type: str = "orbitrap",
     collision_energy: str | float = "Unknown",
+    extra_formulas: Sequence[str] | None = None,
     device: str | int | Sequence[int] | None = "cpu",
     no_cuda: bool = False,
     config_path: str | os.PathLike[str] | None = None,
@@ -1344,6 +1346,7 @@ def predict_from_spectrum(
         adduct,
         top_k=top_k,
         collision_energy=collision_energy,
+        extra_formulas=extra_formulas,
     )
 
 
@@ -1465,24 +1468,33 @@ def _warn_if_collision_energy_imputed(encoded: Sequence[_EncodedSpectrum]) -> No
         warnings.warn(
             f"{len(imputed)} spectra (e.g. {imputed[0]!r}): "
             + UNKNOWN_COLLISION_ENERGY_WARNING,
-            stacklevel=3,
+            stacklevel=_caller_stacklevel(),
         )
+
+
+def _caller_stacklevel() -> int:
+    """The ``stacklevel`` that points a warning at the first caller outside
+    msfiddle, however many msfiddle functions lie in between."""
+    package_dir = os.path.dirname(os.path.abspath(__file__))
+    frame, level = sys._getframe(1), 1
+    while frame is not None and frame.f_code.co_filename.startswith(package_dir):
+        frame, level = frame.f_back, level + 1
+    return level
 
 
 def _validate_extra_formulas(value: Any, idx: int) -> list[str]:
+    """The formulas of a spectrum's ``extra_formulas``, as text. Any list-like
+    is accepted (a list, a NumPy array or a pandas Series); missing values,
+    such as the gaps of a SIRIUS table with fewer than five candidates, are
+    skipped."""
     if value is None:
         return []
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+    if isinstance(value, (str, bytes)) or not hasattr(value, "__iter__"):
         raise ValueError(
             f"Malformed spectrum at index {idx}: 'extra_formulas' must be a "
             "list of formula strings"
         )
-    if not all(isinstance(item, str) for item in value):
-        raise ValueError(
-            f"Malformed spectrum at index {idx}: 'extra_formulas' must be a "
-            "list of formula strings"
-        )
-    return list(value)
+    return [str(item) for item in value if not pd.isna(item)]
 
 
 def _formula_counts(formula: object) -> dict[str, int] | None:

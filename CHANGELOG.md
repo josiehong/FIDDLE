@@ -10,7 +10,7 @@ Easier use from other tools, such as agent skills that pass SIRIUS candidates to
 
 ### Added
 
-- `predict_batch` and `predict_spectrum` take another tool's candidate formulas per spectrum (`extra_formulas`), which seed refinement next to FIDDLE's prediction as `predict_mgf --sirius_path` does, without writing an MGF and a SIRIUS table. Each record's metadata reports what became of each formula in `external_formulas`: `returned` with its rank, `outside_mass_window`, `not_returned`, `unmodeled_elements` or `invalid_formula`.
+- `predict_batch`, `predict_spectrum` and `predict_from_spectrum` take another tool's candidate formulas per spectrum (`extra_formulas`, any list-like; missing values are skipped), which seed refinement next to FIDDLE's prediction as `predict_mgf --sirius_path` does, without writing an MGF and a SIRIUS table. In `predict_batch`, each record's metadata reports what became of each formula in `external_formulas`: `returned` with its rank, `outside_mass_window`, `not_returned`, `unmodeled_elements` or `invalid_formula`.
 - Each candidate of `predict_batch` lists its `sources` in its metadata: `tcn_prediction`, `external` or `refinement`.
 - A collision energy of `Unknown`, which FIDDLE replaces by 40 eV, is now reported: `predict_batch` sets `collision_energy_imputed` in each record's metadata, `predict` and `predict_batch` warn with the number of such spectra, and `validate` marks them with the warning `collision_energy_imputed`.
 - `SpectrumRejected` and `REJECTION_REASONS` are exported from `msfiddle`, so callers can catch a rejected spectrum and read its `reason`.

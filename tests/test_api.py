@@ -438,7 +438,24 @@ def test_predict_batch_without_extra_formulas_is_unchanged(monkeypatch, tmp_path
     assert record["metadata"]["collision_energy_imputed"] is False
 
 
-@pytest.mark.parametrize("bad", ["C8H10O", [1, 2], 5])
+def test_extra_formulas_accept_list_likes_and_skip_missing(monkeypatch, tmp_path):
+    predictor, seen = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
+    formulas = pd.Series(["C7H6N2", None, np.nan])  # a SIRIUS row with gaps
+    record = predictor.predict_batch([_spectrum(extra_formulas=formulas)])[0]
+    assert seen["extra_formulas"] == ["C7H6N2"]
+    assert [e["formula"] for e in record["metadata"]["external_formulas"]] == ["C7H6N2"]
+
+
+def test_unknown_collision_energy_warning_points_at_the_caller(monkeypatch, tmp_path):
+    predictor, _ = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
+    with pytest.warns(UserWarning, match="40 eV") as record:
+        predictor.predict_spectrum(
+            VALID_MZ, VALID_INTENSITY, VALID_PRECURSOR_MZ, VALID_ADDUCT, top_k=1
+        )
+    assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize("bad", ["C8H10O", 5])
 def test_predict_batch_rejects_malformed_extra_formulas(bad):
     predictor = MsFiddlePredictor()
     with pytest.raises(ValueError, match="extra_formulas"):
