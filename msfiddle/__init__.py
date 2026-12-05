@@ -10,7 +10,9 @@ except PackageNotFoundError:  # running from a source checkout without install
     __version__ = "0.0.0+unknown"
 
 from .api import (
+    REJECTION_REASONS,
     MsFiddlePredictor,
+    SpectrumRejected,
     predict_batch_from_spectra,
     predict_from_mgf,
     predict_from_spectrum,
@@ -37,6 +39,8 @@ def __getattr__(name):
 __all__ = [
     "__version__",
     "MsFiddlePredictor",
+    "SpectrumRejected",
+    "REJECTION_REASONS",
     "predict_from_spectrum",
     "predict_batch_from_spectra",
     "predict_from_mgf",

@@ -46,6 +46,13 @@ _INSTRUMENT_TYPES = {"orbitrap", "qtof", "timstof"}
 _NEUTRAL_FORMULAS = ("CH4O2", "CH2O2", "H2O", "NH3", "CO2")
 
 
+# The collision energy value that the parser replaces by an assumed 40 eV
+UNKNOWN_COLLISION_ENERGY = "Unknown"
+UNKNOWN_COLLISION_ENERGY_WARNING = (
+    "collision energy is 'Unknown', so FIDDLE assumes 40 eV; give the measured "
+    "energy where it is known"
+)
+
 # Why a spectrum is left out of prediction. predict and validate share them.
 REJECTION_REASONS = (
     "missing_metadata",
@@ -78,6 +85,8 @@ class _EncodedSpectrum:
     spec: np.ndarray
     env: np.ndarray
     neutral_add: np.ndarray
+    # True when COLLISION_ENERGY was 'Unknown' and the parser assumed 40 eV
+    collision_energy_imputed: bool = False
 
 
 @dataclass
@@ -222,8 +231,12 @@ class MsFiddlePredictor:
         *,
         top_k: int = 5,
         collision_energy: str | float = "Unknown",
+        extra_formulas: Sequence[str] | None = None,
     ) -> list[dict[str, Any]]:
-        """Predict formula candidates for one native MS/MS spectrum."""
+        """Predict formula candidates for one native MS/MS spectrum.
+
+        ``extra_formulas`` seeds refinement with another tool's candidates
+        (see ``predict_batch``)."""
 
         result = self.predict_batch(
             [
@@ -234,6 +247,7 @@ class MsFiddlePredictor:
                     "precursor_mz": precursor_mz,
                     "adduct": adduct,
                     "collision_energy": collision_energy,
+                    "extra_formulas": extra_formulas,
                 }
             ],
             top_k=top_k,
@@ -250,42 +264,114 @@ class MsFiddlePredictor:
         """Predict formula candidates for multiple native MS/MS spectra.
 
         Each spectrum mapping must contain ``mz_array``, ``intensity_array``,
-        ``precursor_mz``, and ``adduct``. Optional keys are ``collision_energy``
-        and ``id``.
+        ``precursor_mz``, and ``adduct``. Optional keys are ``collision_energy``,
+        ``id`` and ``extra_formulas``: candidate formulas from another tool
+        (SIRIUS, BUDDY, ...) that seed refinement next to FIDDLE's own
+        prediction, as ``predict_mgf`` does with ``sirius_path``.
+
+        Each record's metadata reports ``collision_energy_imputed`` (an
+        'Unknown' energy, which FIDDLE replaces by 40 eV) and, with
+        ``extra_formulas``, what became of each formula in
+        ``external_formulas``. Each candidate's metadata lists its
+        ``sources``: ``tcn_prediction``, ``external`` or ``refinement``.
         """
 
         top_k = _validate_top_k(top_k)
         batch_size = (
             self.batch_size if batch_size is None else _validate_batch_size(batch_size)
         )
+        spectra = _validate_spectra_collection(spectra)
         encoded = [
             self._encode_spectrum_record(spectrum, idx)
-            for idx, spectrum in enumerate(_validate_spectra_collection(spectra))
+            for idx, spectrum in enumerate(spectra)
         ]
+        extras = [
+            _validate_extra_formulas(spectrum.get("extra_formulas"), idx)
+            for idx, spectrum in enumerate(spectra)
+        ]
+        _warn_if_collision_energy_imputed(encoded)
         predictions = self._predict_encoded(encoded, batch_size=batch_size)
 
         records = []
-        for prediction in predictions:
+        for prediction, given in zip(predictions, extras):
+            usable = [
+                f
+                for f in given
+                if _formula_counts(f) is not None and _is_external_formula(f)
+            ]
             start_time = time.time()
-            refined_results, neutral_mass = self._refine_and_rescore(prediction, top_k)
+            refined_results, neutral_mass = self._refine_and_rescore(
+                prediction, top_k, extra_formulas=usable or None
+            )
             refinement_time = time.time() - start_time
             metadata = self._metadata_for_prediction(
                 prediction,
                 neutral_mass,
                 running_time=prediction.prediction_time + refinement_time,
             )
+            candidates = self._format_candidates(
+                refined_results, prediction, neutral_mass
+            )
+            for candidate in candidates:
+                candidate["metadata"]["sources"] = _candidate_sources(
+                    candidate["formula"], prediction.pred_formula, usable
+                )
+            if given:
+                metadata["external_formulas"] = self._external_formula_report(
+                    prediction, given, candidates, top_k
+                )
             records.append(
                 {
                     "id": prediction.spectrum.id,
-                    "candidates": self._format_candidates(
-                        refined_results,
-                        prediction,
-                        neutral_mass,
-                    ),
+                    "candidates": candidates,
                     "metadata": metadata,
                 }
             )
         return records
+
+    def _external_formula_report(
+        self,
+        prediction: _ModelPrediction,
+        formulas: Sequence[str],
+        candidates: Sequence[Mapping[str, Any]],
+        top_k: int,
+    ) -> list[dict[str, Any]]:
+        """What became of each external formula: returned (with its rank),
+        outside_mass_window (refinement cannot keep it), not_returned (in the
+        window but not among the top_k), unmodeled_elements or invalid_formula."""
+        windows = []
+        for k in self.config["post_processing"]["isotope_errors"]:
+            refine_args, mass = self._refinement_args(
+                prediction, top_k, isotope_shift=k
+            )
+            windows.append((mass, refine_args[2]))
+        report = []
+        for formula in formulas:
+            entry: dict[str, Any] = {"formula": formula, "rank": None}
+            counts = _formula_counts(formula)
+            if counts is None:
+                entry["status"] = "invalid_formula"
+            elif not counts.keys() <= ISOTOPE_MASS.keys():
+                entry["status"] = "unmodeled_elements"
+            else:
+                rank = next(
+                    (
+                        i + 1
+                        for i, c in enumerate(candidates)
+                        if _formula_counts(c["formula"]) == counts
+                    ),
+                    None,
+                )
+                mass = sum(ISOTOPE_MASS[el] * n for el, n in counts.items())
+                if rank is not None:
+                    entry["status"], entry["rank"] = "returned", rank
+                elif all(abs(mass - m) > w for m, w in windows):
+                    entry["status"] = "outside_mass_window"
+                else:
+                    entry["status"] = "not_returned"
+                entry["mass"] = mass
+            report.append(entry)
+        return report
 
     def predict_mgf(
         self,
@@ -497,6 +583,7 @@ class MsFiddlePredictor:
             spec=spec_arr[:, 0].astype(np.float32),
             env=env_arr,
             neutral_add=np.array(neutral_add, dtype=np.float32),
+            collision_energy_imputed=ce_str == UNKNOWN_COLLISION_ENERGY,
         )
 
     def validate_mgf(self, test_data_path: str | os.PathLike[str]) -> pd.DataFrame:
@@ -532,7 +619,8 @@ class MsFiddlePredictor:
         # Read sequentially: the indexed reader that mgf.read returns by default
         # silently drops untitled spectra and all but the last of a repeated
         # TITLE. Those are now rejected with a reason, keeping the same spectra.
-        spectra = list(mgf.read(str(path), use_index=False))
+        with mgf.read(str(path), use_index=False) as reader:
+            spectra = list(reader)
         if self.verbose:
             print(len(spectra), "spectra loaded from", str(path))
 
@@ -616,6 +704,9 @@ class MsFiddlePredictor:
                     f"Stepped collision energy {str(ce)!r} encoded at its mean "
                     f"({encoded.collision_energy})"
                 )
+            if encoded.collision_energy_imputed:
+                warning_codes.append("collision_energy_imputed")
+                warning_messages.append(UNKNOWN_COLLISION_ENERGY_WARNING)
             check = _SpectrumCheck(
                 idx,
                 spec_id,
@@ -646,6 +737,7 @@ class MsFiddlePredictor:
             check.id: check.index for spectrum, check in results if spectrum is not None
         }
 
+        _warn_if_collision_energy_imputed(encoded)
         stepped = [c for c in rejected if c.reason == "stepped_collision_energy"]
         if stepped:
             warnings.warn(
@@ -1058,6 +1150,7 @@ class MsFiddlePredictor:
             "instrument_type": self.instrument_type,
             "collision_energy": prediction.spectrum.collision_energy,
             "adduct": prediction.spectrum.precursor_type,
+            "collision_energy_imputed": prediction.spectrum.collision_energy_imputed,
         }
         if running_time is not None:
             metadata["running_time"] = running_time
@@ -1364,6 +1457,53 @@ def _normalize_instrument_type(instrument_type: str) -> str:
             f"{sorted(_INSTRUMENT_TYPES)}, got {instrument_type!r}"
         )
     return normalized
+
+
+def _warn_if_collision_energy_imputed(encoded: Sequence[_EncodedSpectrum]) -> None:
+    imputed = [item.id for item in encoded if item.collision_energy_imputed]
+    if imputed:
+        warnings.warn(
+            f"{len(imputed)} spectra (e.g. {imputed[0]!r}): "
+            + UNKNOWN_COLLISION_ENERGY_WARNING,
+            stacklevel=3,
+        )
+
+
+def _validate_extra_formulas(value: Any, idx: int) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        raise ValueError(
+            f"Malformed spectrum at index {idx}: 'extra_formulas' must be a "
+            "list of formula strings"
+        )
+    if not all(isinstance(item, str) for item in value):
+        raise ValueError(
+            f"Malformed spectrum at index {idx}: 'extra_formulas' must be a "
+            "list of formula strings"
+        )
+    return list(value)
+
+
+def _formula_counts(formula: object) -> dict[str, int] | None:
+    """Element counts without zeros, or None if the text is not a formula."""
+    text = "" if formula is None else str(formula).strip()
+    if not re.fullmatch(r"(?:[A-Z][a-z]?\d*)+", text):
+        return None
+    counts = {el: n for el, n in parse_formula(text).items() if n}
+    return counts or None
+
+
+def _candidate_sources(
+    formula: str, pred_formula: str, external: Sequence[str]
+) -> list[str]:
+    counts = _formula_counts(formula)
+    sources = []
+    if counts is not None and counts == _formula_counts(pred_formula):
+        sources.append("tcn_prediction")
+    if counts is not None and any(_formula_counts(f) == counts for f in external):
+        sources.append("external")
+    return sources or ["refinement"]
 
 
 def _is_external_formula(value: object) -> bool:

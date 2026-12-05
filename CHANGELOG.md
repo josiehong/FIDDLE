@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - Unreleased
+
+Easier use from other tools, such as agent skills that pass SIRIUS candidates to FIDDLE. The models are the v2.5.0 ones (`msfiddle-download-models` installs them into `~/.msfiddle/check_point/v2.5.0`, as before), and predictions are unchanged.
+
+### Added
+
+- `predict_batch` and `predict_spectrum` take another tool's candidate formulas per spectrum (`extra_formulas`), which seed refinement next to FIDDLE's prediction as `predict_mgf --sirius_path` does, without writing an MGF and a SIRIUS table. Each record's metadata reports what became of each formula in `external_formulas`: `returned` with its rank, `outside_mass_window`, `not_returned`, `unmodeled_elements` or `invalid_formula`.
+- Each candidate of `predict_batch` lists its `sources` in its metadata: `tcn_prediction`, `external` or `refinement`.
+- A collision energy of `Unknown`, which FIDDLE replaces by 40 eV, is now reported: `predict_batch` sets `collision_energy_imputed` in each record's metadata, `predict` and `predict_batch` warn with the number of such spectra, and `validate` marks them with the warning `collision_energy_imputed`.
+- `SpectrumRejected` and `REJECTION_REASONS` are exported from `msfiddle`, so callers can catch a rejected spectrum and read its `reason`.
+- `msfiddle --version`.
+
+### Fixed
+
+- Reading an MGF file left it open, which raised `ResourceWarning`s in callers.
+
 ## [2.5.0] - 2026-11-25
 
 New Q-TOF, Orbitrap and timsTOF models, trained on the measured precursor m/z (simulated for NIST20 and NIST23, as in the paper) and on MaxMin splits for all three instruments (`running_scripts/train_release_v2.5.sh`). `msfiddle-download-models` installs them from the v2.5.0 release into `~/.msfiddle/check_point/v2.5.0`. On the public benchmarks, FIDDLE's top-1 is 91.2% on CASMI 2016 (92.4% with the v2.4.0 models), 95.0% on CASMI 2017 (87.5%) and 89.0% on EMBL-MCF 2.0 (89.6%); with BUDDY and SIRIUS, 94.0%, 92.5% and 93.0%. On unseen compounds FIDDLE alone gives 77.1%, 94.4% and 80.3%. The documentation's benchmark page has the full figure.
