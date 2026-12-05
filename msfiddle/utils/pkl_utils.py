@@ -476,9 +476,8 @@ def parse_collision_energy(ce_str, precursor_mz, charge=1):
             nce = v(ce_str)
             break
 
-    # unknown collision energy
-    if ce_str == "Unknown":
-        ce = 40
+    if ce_str == UNKNOWN_COLLISION_ENERGY:
+        ce = UNKNOWN_COLLISION_ENERGY_EV
 
     if nce == None and ce != None:
         nce = ce * 500 * charge_factor[charge] / precursor_mz
@@ -488,6 +487,11 @@ def parse_collision_energy(ce_str, precursor_mz, charge=1):
         # raise Exception('Collision energy parse error: {}'.format(ce_str))
         return None, None
     return ce, nce
+
+
+# An unknown collision energy is predicted at this assumed energy
+UNKNOWN_COLLISION_ENERGY = "Unknown"
+UNKNOWN_COLLISION_ENERGY_EV = 40
 
 
 def melt_neutral_precursor(formula, precursor_type):

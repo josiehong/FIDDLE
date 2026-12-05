@@ -77,3 +77,12 @@ def test_eval_details_are_saved_when_no_row_matches(tmp_path, capsys):
     details = pd.read_csv(tmp_path / "out_eval_details.csv")
     assert sorted(details["eval_status"]) == ["no_truth", "not_predicted"]
     assert not (tmp_path / "out_eval.csv").exists()
+
+
+def test_version_flag(capsys):
+    import msfiddle
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"msfiddle {msfiddle.__version__}"

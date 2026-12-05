@@ -4,6 +4,7 @@ import sys
 
 from .download import get_checkpoint_dir
 from .api import MsFiddlePredictor
+from . import __version__
 
 
 def _checkpoint_error_message(missing_paths):
@@ -311,8 +312,6 @@ def build_parser():
             "Without a subcommand, the arguments are passed to 'predict'."
         ),
     )
-    from . import __version__
-
     parser.add_argument(
         "--version", action="version", version=f"msfiddle {__version__}"
     )

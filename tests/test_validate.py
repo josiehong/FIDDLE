@@ -77,6 +77,14 @@ def test_predict_keeps_exactly_the_spectra_validation_accepts(mgf_path):
     assert [e.collision_energy for e in encoded] == ["40"]
 
 
+def test_unknown_collision_energy_is_a_warning(tmp_path):
+    path = tmp_path / "in.mgf"
+    path.write_text(_ion("s", ce="Unknown"))
+    report = validate_mgf(path)
+    assert list(report["status"]) == ["warning"]
+    assert list(report["reason"]) == ["collision_energy_imputed"]
+
+
 def test_timstof_averages_stepped_energies_with_a_warning(tmp_path):
     path = tmp_path / "in.mgf"
     path.write_text(_ion("s", ce="20,40,60"))

@@ -67,56 +67,14 @@ def test_predict_from_spectrum_reports_missing_checkpoints(tmp_path):
 
 
 def test_predict_batch_preserves_order_ids_and_candidate_shape(monkeypatch, tmp_path):
-    predictor = MsFiddlePredictor(
-        resume_path=tmp_path / "missing_tcn.pt",
-        rescore_resume_path=tmp_path / "missing_rescore.pt",
-    )
-
-    def fake_predict_encoded(self, encoded, *, batch_size):
-        return [
-            _ModelPrediction(
-                spectrum=item,
-                vector_string="1;2;3",
-                pred_formula="C8H10O",
-                pred_mass=122.1,
-                pred_atom_count=19.0,
-                pred_hc_count=1.25,
-                prediction_time=0.01,
-            )
-            for item in encoded
-        ]
-
-    def fake_refine_and_rescore(self, prediction, top_k, *, extra_formulas=None):
-        return (
-            {
-                "formula": ["C8H10O", None],
-                "mass": [122.073, None],
-                "rescore": [1.2, 0.0],
-            },
-            122.073,
-        )
-
-    monkeypatch.setattr(MsFiddlePredictor, "_predict_encoded", fake_predict_encoded)
-    monkeypatch.setattr(
-        MsFiddlePredictor, "_refine_and_rescore", fake_refine_and_rescore
-    )
+    predictor, _ = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"], [1.2])
 
     result = predictor.predict_batch(
         [
-            {
-                "id": "a",
-                "mz_array": VALID_MZ,
-                "intensity_array": VALID_INTENSITY,
-                "precursor_mz": VALID_PRECURSOR_MZ,
-                "adduct": VALID_ADDUCT,
-            },
-            {
-                "id": "b",
-                "mz_array": [70.0, 90.0, 110.0, 130.0, 160.0],
-                "intensity_array": VALID_INTENSITY,
-                "precursor_mz": 190.063,
-                "adduct": VALID_ADDUCT,
-            },
+            _spectrum(),
+            _spectrum(
+                id="b", mz_array=[70.0, 90.0, 110.0, 130.0, 160.0], precursor_mz=190.063
+            ),
         ],
         top_k=2,
     )
@@ -349,7 +307,9 @@ def test_refinement_args_accepts_adduct_aliases(tmp_path):
     assert neutral_mass("[M+FA-H]-") == pytest.approx(neutral_mass("[M+CH2O2-H]-"))
 
 
-def _fake_batch_predictor(monkeypatch, tmp_path, refined_formulas):
+def _fake_batch_predictor(monkeypatch, tmp_path, refined_formulas, rescores=None):
+    """A predictor whose TCN predicts C8H10O and whose refinement returns
+    ``refined_formulas``; records the extra formulas refinement received."""
     predictor = MsFiddlePredictor(
         resume_path=tmp_path / "missing_tcn.pt",
         rescore_resume_path=tmp_path / "missing_rescore.pt",
@@ -375,9 +335,9 @@ def _fake_batch_predictor(monkeypatch, tmp_path, refined_formulas):
         n = len(refined_formulas)
         return (
             {
-                "formula": list(refined_formulas) + [None] * (top_k - n),
-                "mass": [122.073] * n + [None] * (top_k - n),
-                "rescore": [0.9 - 0.1 * i for i in range(n)] + [0.0] * (top_k - n),
+                "formula": list(refined_formulas),
+                "mass": [122.073] * n,
+                "rescore": rescores or [0.9 - 0.1 * i for i in range(n)],
             },
             122.073,
         )
@@ -389,7 +349,7 @@ def _fake_batch_predictor(monkeypatch, tmp_path, refined_formulas):
     return predictor, seen
 
 
-def _spectrum(**extra):
+def _spectrum(**fields):
     return {
         "id": "a",
         "mz_array": VALID_MZ,
@@ -397,7 +357,7 @@ def _spectrum(**extra):
         "precursor_mz": VALID_PRECURSOR_MZ,
         "adduct": VALID_ADDUCT,
         "collision_energy": "35 eV",
-        **extra,
+        **fields,
     }
 
 
@@ -406,53 +366,33 @@ def test_predict_batch_seeds_extra_formulas_and_reports_them(monkeypatch, tmp_pa
         monkeypatch, tmp_path, ["C8H10O", "C7H6N2", "C6H10O2"]
     )
     far = "C20H30O5"  # hundreds of Da from the precursor
-    record = predictor.predict_batch(
-        [
-            _spectrum(
-                extra_formulas=["H6C7N2", "C6H10O2", far, "C5H8Si", "not a formula"]
-            )
-        ],
-        top_k=5,
-    )[0]
+    extra = ["H6C7N2", "C6H10O2", far, "C5H8Si", "not a formula", None]
+    record = predictor.predict_batch([_spectrum(extra_formulas=pd.Series(extra))])[0]
 
-    # only formulas FIDDLE can model reach refinement
+    # only formulas FIDDLE can model reach refinement; missing values are skipped
     assert seen["extra_formulas"] == ["H6C7N2", "C6H10O2", far]
     sources = [c["metadata"]["sources"] for c in record["candidates"]]
     assert sources == [["tcn_prediction"], ["external"], ["external"]]
-    report = {e["formula"]: e for e in record["metadata"]["external_formulas"]}
-    assert report["H6C7N2"]["status"] == "returned"  # element order ignored
-    assert report["H6C7N2"]["rank"] == 2
-    assert report["C6H10O2"]["rank"] == 3
-    assert report[far]["status"] == "outside_mass_window"
-    assert report[far]["rank"] is None
-    assert report["C5H8Si"]["status"] == "unmodeled_elements"
-    assert report["not a formula"]["status"] == "invalid_formula"
+    report = {
+        e["formula"]: (e["status"], e["rank"])
+        for e in record["metadata"]["external_formulas"]
+    }
+    assert report == {
+        "H6C7N2": ("returned", 2),  # element order ignored
+        "C6H10O2": ("returned", 3),
+        far: ("outside_mass_window", None),
+        "C5H8Si": ("unmodeled_elements", None),
+        "not a formula": ("invalid_formula", None),
+    }
 
 
 def test_predict_batch_without_extra_formulas_is_unchanged(monkeypatch, tmp_path):
     predictor, seen = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
     record = predictor.predict_batch([_spectrum()], top_k=2)[0]
-    assert seen["extra_formulas"] is None
+    assert seen["extra_formulas"] == []
     assert "external_formulas" not in record["metadata"]
     assert record["candidates"][0]["metadata"]["sources"] == ["tcn_prediction"]
     assert record["metadata"]["collision_energy_imputed"] is False
-
-
-def test_extra_formulas_accept_list_likes_and_skip_missing(monkeypatch, tmp_path):
-    predictor, seen = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
-    formulas = pd.Series(["C7H6N2", None, np.nan])  # a SIRIUS row with gaps
-    record = predictor.predict_batch([_spectrum(extra_formulas=formulas)])[0]
-    assert seen["extra_formulas"] == ["C7H6N2"]
-    assert [e["formula"] for e in record["metadata"]["external_formulas"]] == ["C7H6N2"]
-
-
-def test_unknown_collision_energy_warning_points_at_the_caller(monkeypatch, tmp_path):
-    predictor, _ = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
-    with pytest.warns(UserWarning, match="40 eV") as record:
-        predictor.predict_spectrum(
-            VALID_MZ, VALID_INTENSITY, VALID_PRECURSOR_MZ, VALID_ADDUCT, top_k=1
-        )
-    assert record[0].filename == __file__
 
 
 @pytest.mark.parametrize("bad", ["C8H10O", 5])
@@ -462,35 +402,18 @@ def test_predict_batch_rejects_malformed_extra_formulas(bad):
         predictor.predict_batch([_spectrum(extra_formulas=bad)])
 
 
-def test_unknown_collision_energy_is_flagged_and_warned(monkeypatch, tmp_path):
+def test_unknown_collision_energy_is_flagged_and_warned_at_the_caller(
+    monkeypatch, tmp_path
+):
     predictor, _ = _fake_batch_predictor(monkeypatch, tmp_path, ["C8H10O"])
-    with pytest.warns(UserWarning, match="assumes 40 eV"):
-        record = predictor.predict_batch(
-            [_spectrum(collision_energy="Unknown")], top_k=1
-        )[0]
+    with pytest.warns(UserWarning, match="assumes 40 eV") as warned:
+        record = predictor.predict_batch([_spectrum(collision_energy="Unknown")])[0]
     assert record["metadata"]["collision_energy_imputed"] is True
+    assert warned[0].filename == __file__
 
 
-def test_validate_marks_unknown_collision_energy(tmp_path):
-    path = tmp_path / "x.mgf"
-    peaks = "\n".join(f"{m} {i}" for m, i in zip(VALID_MZ, VALID_INTENSITY))
-    path.write_text(
-        "BEGIN IONS\nTITLE=a\nPRECURSOR_MZ="
-        f"{VALID_PRECURSOR_MZ}\nPRECURSOR_TYPE={VALID_ADDUCT}\n"
-        f"COLLISION_ENERGY=Unknown\n{peaks}\nEND IONS\n"
-    )
-    report = MsFiddlePredictor().validate_mgf(path)
-    assert list(report["status"]) == ["warning"]
-    assert "collision_energy_imputed" in report["reason"].iloc[0]
-
-
-def test_public_exports_and_version_flag(capsys):
+def test_spectrum_rejected_is_exported():
     import msfiddle
-    from msfiddle.main import main
 
     assert msfiddle.SpectrumRejected is SpectrumRejected
     assert "insufficient_peaks" in msfiddle.REJECTION_REASONS
-    with pytest.raises(SystemExit) as exc:
-        main(["--version"])
-    assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"msfiddle {msfiddle.__version__}"
