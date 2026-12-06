@@ -31,12 +31,12 @@ compare() {
         $predict --result_path ./result/fiddle_$name.csv
         return
     fi
-    python scripts/run_buddy_sirius.py --mgf "$mgf" --instrument_type "$inst" --out_dir "$ext"
+    python experiments/scripts/run_buddy_sirius.py --mgf "$mgf" --instrument_type "$inst" --out_dir "$ext"
     # run_buddy_sirius.py skips a tool that is not installed
     local tool
     for tool in buddy sirius; do
         if [ ! -d "$ext/$tool" ]; then
-            echo "No $tool results in $ext: install it (running_scripts/install_$tool.sh) or set FIDDLE_ONLY=1"
+            echo "No $tool results in $ext: install it (experiments/running_scripts/install_$tool.sh) or set FIDDLE_ONLY=1"
             return 1
         fi
     done

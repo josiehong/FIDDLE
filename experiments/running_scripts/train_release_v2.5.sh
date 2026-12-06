@@ -17,7 +17,7 @@
 # and, for timsTOF, data/origin/casmi2026/train.parquet.
 # A rerun skips finished steps 1-3, resumes an interrupted TCN and repeats
 # the evaluation:
-#   nohup bash running_scripts/train_release_v2.5.sh > train_v2.5.log 2>&1 &
+#   nohup bash experiments/running_scripts/train_release_v2.5.sh > train_v2.5.log 2>&1 &
 # Env: INSTRUMENTS, DATA_TAG, SEEDS, NUM_WORKERS, PARALLEL, DEVICE_QTOF /
 # DEVICE_ORBITRAP / DEVICE_TIMSTOF (space-separated GPUs, default "0 1", for
 # two 11 GB GPUs; the TCN uses all of them, rescore and evaluation the first),
@@ -80,7 +80,7 @@ pipeline() {
 
     # 1. Data (train_pairs.pkl is written last)
     if [ ! -s "${data}_train_pairs.pkl" ]; then
-        python -u scripts/prepare_msms.py --dataset "$@" --instrument_type "$inst" \
+        python -u experiments/scripts/prepare_msms.py --dataset "$@" --instrument_type "$inst" \
             --config_path "$config" --num_workers "$NUM_WORKERS" \
             --pkl_dir "$PKL_DIR/" --split "$split" \
             --simulation_seed "$SIMULATION_SEED" $PREP_EXTRA
@@ -100,7 +100,7 @@ pipeline() {
         [ -n "$TCN_GRAD_ACCUM" ] && batch+=(--grad_accum_steps "$TCN_GRAD_ACCUM")
         local n_gpus
         n_gpus=$(echo $devices | wc -w)
-        CUDA_VISIBLE_DEVICES=${devices// /,} python -u scripts/train_tcn_gpus_cl.py \
+        CUDA_VISIBLE_DEVICES=${devices// /,} python -u experiments/scripts/train_tcn_gpus_cl.py \
             --train_data "${data}_train.pkl" --val_data "${data}_val.pkl" \
             --config_path "$config" --checkpoint_path "$tcn" --result_path "$tcn_done" \
             "${resume[@]}" "${batch[@]}" $tcn_extra --device $(seq -s' ' 0 $((n_gpus - 1)))
@@ -111,7 +111,7 @@ pipeline() {
     # 3. Rescorer: pairs (train pkl is written last), then SEEDS runs
     if [ ! -s "$rescore" ]; then
         if [ ! -s "$rescore_dir/${inst}_${split}_rescore_train.pkl" ]; then
-            CUDA_VISIBLE_DEVICES=$gpu python -u scripts/prepare_augment_rescore.py \
+            CUDA_VISIBLE_DEVICES=$gpu python -u experiments/scripts/prepare_augment_rescore.py \
                 --train_data "${data}_train.pkl" --val_data "${data}_val.pkl" \
                 --config_path "$config" --resume_path "$tcn" \
                 --rescore_dir "$rescore_dir" \
@@ -122,7 +122,7 @@ pipeline() {
             local ckpt=${rescore%.pt}_seed$seed.pt
             [ -s "$ckpt" ] && continue
             # Train to a temporary file so an interrupted seed is retrained
-            CUDA_VISIBLE_DEVICES=$gpu python -u scripts/train_rescore.py \
+            CUDA_VISIBLE_DEVICES=$gpu python -u experiments/scripts/train_rescore.py \
                 --train_data "$rescore_dir/${inst}_${split}_rescore_train.pkl" \
                 --val_data "$rescore_dir/${inst}_${split}_rescore_val.pkl" \
                 --config_path "$config" --resume_path "$tcn" \

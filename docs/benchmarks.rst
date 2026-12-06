@@ -10,7 +10,7 @@ Each benchmark is run with the models of its instrument type. CASMI 2016
 (Q Exactive) and EMBL-MCF 2.0 (Orbitrap Exploris 240) use the Orbitrap models
 with their release config, as ``--instrument_type orbitrap`` would. EMBL-MCF
 2.0 was acquired with stepped normalized collision energies (30, 50 and 70%),
-which ``scripts/embl2mgf.py`` averages and writes as NCE (``50 nce``). CASMI
+which ``experiments/scripts/embl2mgf.py`` averages and writes as NCE (``50 nce``). CASMI
 2017 uses the Q-TOF models with ``fiddle_tcn_casmi.yml``.
 
 As in the paper, the precursor m/z of CASMI 2016 and CASMI 2017 is replaced
@@ -75,10 +75,10 @@ give the FIDDLE bars of the figure's top row exactly:
 
 .. code-block:: bash
 
-   bash running_scripts/experiments_test_benchmark.sh --fiddle_only
+   bash experiments/running_scripts/experiments_test_benchmark.sh --fiddle_only
 
 It downloads the raw data to ``data/benchmark/`` with
-``scripts/download_benchmarks.py``: CASMI 2016 and EMBL-MCF 2.0 from
+``experiments/scripts/download_benchmarks.py``: CASMI 2016 and EMBL-MCF 2.0 from
 `MoNA <https://mona.fiehnlab.ucdavis.edu>`_ and CASMI 2017 from the
 `CASMI contest <http://www.casmi-contest.org/2017/>`_. MoNA re-exports its
 libraries now and then, so the script warns when a file differs from the one
@@ -92,8 +92,8 @@ needs a free account and one login:
 
 .. code-block:: bash
 
-   bash running_scripts/install_buddy.sh
-   bash running_scripts/install_sirius.sh
+   bash experiments/running_scripts/install_buddy.sh
+   bash experiments/running_scripts/install_sirius.sh
    tools/sirius.app/Contents/MacOS/sirius login -u <email> -p   # macOS
    # tools/sirius/bin/sirius login -u <email> -p                # Linux
 
@@ -102,9 +102,9 @@ from, into ``tools/``. Then run the same script without ``--fiddle_only``:
 
 .. code-block:: bash
 
-   bash running_scripts/experiments_test_benchmark.sh
+   bash experiments/running_scripts/experiments_test_benchmark.sh
 
-It runs BUDDY and SIRIUS through ``scripts/run_buddy_sirius.py``, writes
+It runs BUDDY and SIRIUS through ``experiments/scripts/run_buddy_sirius.py``, writes
 ``result/<method>_<benchmark>_eval.csv`` for the methods ``fiddle``,
 ``fiddle_buddy`` and ``fiddle_buddy_sirius``. Results from another SIRIUS
 version can differ.
@@ -113,7 +113,7 @@ version can differ.
 
 .. code-block:: bash
 
-   bash running_scripts/experiments_test_benchmark_unseen.sh
+   bash experiments/running_scripts/experiments_test_benchmark_unseen.sh
 
 Add ``--fiddle_only`` if the all-compounds run used it. The script keeps the
 spectra whose compounds are absent from the models' training and validation

@@ -6,7 +6,7 @@
 - CASMI 2017: challenges 1-45 and the solutions from casmi-contest.org, which
   serves them over http only.
 
-Files are written in the layout scripts/casmi2mgf.py and scripts/embl2mgf.py
+Files are written in the layout experiments/scripts/casmi2mgf.py and experiments/scripts/embl2mgf.py
 read. Files already present are kept unless --force is given. manifest.json
 records the URL, size, SHA-256 and date of every file downloaded, since the
 hosts can re-export a library with other spectra. After downloading, files
@@ -14,7 +14,7 @@ that differ from those behind the documentation's figures (EXPECTED) are
 reported.
 
 Usage:
-    python scripts/download_benchmarks.py --out_dir ./data/benchmark
+    python experiments/scripts/download_benchmarks.py --out_dir ./data/benchmark
 """
 
 import argparse

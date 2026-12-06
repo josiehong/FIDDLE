@@ -15,10 +15,10 @@ the TCN; older ones get it here. Each zip is reloaded and compared against
 its sources before the script reports success.
 
 Usage:
-  python scripts/package_release_checkpoints.py --tag v2.5_muon \
+  python experiments/scripts/package_release_checkpoints.py --tag v2.5_muon \
       --out_dir ./release_v2.5.0
   # one instrument at a time, e.g. on the server that trained it
-  python scripts/package_release_checkpoints.py --tag v2.5_muon \
+  python experiments/scripts/package_release_checkpoints.py --tag v2.5_muon \
       --out_dir ./release_v2.5.0 --instruments timstof
 """
 
@@ -31,7 +31,7 @@ import zipfile
 import torch
 
 # Make the repo root importable so `msfiddle` resolves without an editable install.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.download import INSTRUMENTS, model_files
 from msfiddle.model_tcn import tcn_hash

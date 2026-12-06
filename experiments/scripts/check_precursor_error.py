@@ -11,7 +11,7 @@ compared with the theoretical one and put in one class:
 neutral mass, which refinement's ppm window is applied to.
 
 Usage:
-    python scripts/check_precursor_error.py ./data/casmi2016.mgf ./data/embl.mgf \\
+    python experiments/scripts/check_precursor_error.py ./data/casmi2016.mgf ./data/embl.mgf \\
         --ppm 10 --out ./result/precursor_error.csv
 """
 
@@ -26,7 +26,7 @@ from pyteomics import mgf
 from rdkit import Chem, RDLogger
 from rdkit.Chem.rdMolDescriptors import CalcMolFormula
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.utils.mol_utils import monoisotopic_mass_calculator  # noqa: E402
 from msfiddle.utils.msms_utils import (  # noqa: E402

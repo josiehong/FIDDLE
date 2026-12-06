@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The paper's training and evaluation code is now in `experiments/`: `scripts/` is `experiments/scripts/`, `running_scripts/` is `experiments/running_scripts/`, and the conda environment files are in `experiments/`. Run the scripts from the repository root, as before. The `msfiddle` package is unchanged.
+
 ### Security
 
 - Model checkpoints are loaded with `torch.load(weights_only=True)`, so a tampered `.pt` file can no longer run code when loaded. The released checkpoints load unchanged. A checkpoint that holds more than state dicts and plain values is refused with a `ValueError` naming the file. The `inference` extra now needs `torch>=1.13`.

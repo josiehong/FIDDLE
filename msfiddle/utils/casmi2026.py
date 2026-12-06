@@ -5,7 +5,7 @@ Enveda-180 deposit (Zenodo record 20436851) hold one MS/MS spectrum per row
 with the peak lists as list columns. Column names differ slightly between the
 two, so fields are looked up through ``COLUMN_ALIASES``. Rows become the
 pyteomics-style spectrum dicts that ``filter_spec`` and ``spec2arr`` read, so
-scripts/prepare_msms.py treats them like any other library.
+experiments/scripts/prepare_msms.py treats them like any other library.
 """
 
 from __future__ import annotations

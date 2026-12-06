@@ -309,7 +309,7 @@ def split_by_scaffold(smiles_list, train_ratio, val_ratio, seed=42):
     """Split compounds into (train, validation, test) SMILES sets, keeping every
     Bemis-Murcko scaffold in one split. The test set is the 1 - train_ratio
     share of the compounds and the validation set the val_ratio share, like
-    the random and MaxMin splits in scripts/prepare_msms.py; unlike MaxMin it
+    the random and MaxMin splits in experiments/scripts/prepare_msms.py; unlike MaxMin it
     is fast enough for 100k+ compounds."""
     from rdkit.Chem.Scaffolds import MurckoScaffold
 

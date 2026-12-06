@@ -1,5 +1,5 @@
 # ------------------------
-# EMBL MCF 2.0 (Orbitrap Exploris 240): scripts/embl2mgf.py filters the
+# EMBL MCF 2.0 (Orbitrap Exploris 240): experiments/scripts/embl2mgf.py filters the
 # library with the `embl` section. The benchmark predicts with the Orbitrap
 # release config (fiddle_tcn_orbitrap.yml); the settings below follow it
 # ------------------------
