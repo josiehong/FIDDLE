@@ -186,3 +186,6 @@ tools/
 
 # BUDDY and SIRIUS output of the benchmark scripts
 external/
+
+# Local SLURM job scripts (cluster accounts and paths)
+experiments/running_scripts_slurm/
