@@ -60,7 +60,11 @@ def _packaging():
     spec = importlib.util.spec_from_file_location(
         "package_release_checkpoints",
         os.path.join(
-            os.path.dirname(__file__), "..", "scripts", "package_release_checkpoints.py"
+            os.path.dirname(__file__),
+            "..",
+            "experiments",
+            "scripts",
+            "package_release_checkpoints.py",
         ),
     )
     module = importlib.util.module_from_spec(spec)

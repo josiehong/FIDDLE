@@ -12,7 +12,7 @@ Then it writes <out_dir>/buddy/ and
 --sirius_path. A tool that is not on PATH is skipped.
 
 Usage:
-    python scripts/run_buddy_sirius.py --mgf ./data/casmi2016.mgf \\
+    python experiments/scripts/run_buddy_sirius.py --mgf ./data/casmi2016.mgf \\
         --instrument_type qtof --out_dir ./external/casmi2016
 """
 

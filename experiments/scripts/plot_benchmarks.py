@@ -8,7 +8,7 @@ per benchmark and one row per subset, with top-1/3/5 accuracy bars per method,
 each labelled with its value.
 
 Usage:
-    python scripts/plot_benchmarks.py --subsets all unseen \\
+    python experiments/scripts/plot_benchmarks.py --subsets all unseen \\
         --csv ./result/benchmarks.csv --figure ./result/benchmarks.png
     # for a release, copy result/benchmarks.png to docs/_static/ by hand
 """

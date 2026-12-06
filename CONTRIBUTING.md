@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing! This document explains how to set up your development environment, run tests, and submit changes.
 
-This repository contains both the research codebase (training/evaluation scripts in `scripts/`, experiment drivers in `running_scripts/`) and the installable `msfiddle` package (in `msfiddle/`). The package directory is the single source of truth for the shared core (`msfiddle/model_tcn.py`, `msfiddle/dataset.py`, `msfiddle/utils/`, `msfiddle/config/`) — research scripts import from it.
+This repository contains both the research codebase (training/evaluation scripts in `experiments/scripts/`, experiment drivers in `experiments/running_scripts/`) and the installable `msfiddle` package (in `msfiddle/`). The package directory is the single source of truth for the shared core (`msfiddle/model_tcn.py`, `msfiddle/dataset.py`, `msfiddle/utils/`, `msfiddle/config/`) — research scripts import from it.
 
 ## Development Setup
 
@@ -20,7 +20,7 @@ conda create -n msfiddle-dev python=3.10
 conda activate msfiddle-dev
 ```
 
-(For the full research environment, use `conda env create -f environment.yml` instead.)
+(For the full research environment, use `conda env create -f experiments/environment.yml` instead.)
 
 **3. Install the package in editable mode**
 
@@ -55,7 +55,7 @@ To check formatting without making changes:
 black --check .
 ```
 
-Note: do not run an import sorter (isort etc.) on `scripts/` — the scripts insert the repo root onto `sys.path` before importing `msfiddle`, and reordering those imports breaks them.
+Note: do not run an import sorter (isort etc.) on `experiments/scripts/` — the scripts insert the repo root onto `sys.path` before importing `msfiddle`, and reordering those imports breaks them.
 
 ## What to Contribute
 

@@ -12,7 +12,7 @@
 # msfiddle; otherwise BUDDY and SIRIUS run as well (install_buddy.sh,
 # install_sirius.sh).
 set -e
-source running_scripts/compare.sh
+source experiments/running_scripts/compare.sh
 
 for arg in "$@"; do
     case $arg in
@@ -20,9 +20,9 @@ for arg in "$@"; do
         *) echo "Unknown argument: $arg"; exit 1 ;;
     esac
 done
-python scripts/download_benchmarks.py --out_dir ./data/benchmark
-python scripts/casmi2mgf.py --data_config_path ./msfiddle/config/fiddle_tcn_casmi.yml
-python scripts/embl2mgf.py \
+python experiments/scripts/download_benchmarks.py --out_dir ./data/benchmark
+python experiments/scripts/casmi2mgf.py --data_config_path ./msfiddle/config/fiddle_tcn_casmi.yml
+python experiments/scripts/embl2mgf.py \
     --raw_path ./data/benchmark/embl/MoNA-export-EMBL-MCF_2.0_HRMS_Library.sdf \
     --mgf_path ./data/embl.mgf \
     --data_config_path ./msfiddle/config/fiddle_tcn_embl.yml

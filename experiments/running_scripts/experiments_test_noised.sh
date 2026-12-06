@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Chimeric spectra: mix pairs of held-out test spectra and predict, alone
-# and with BUDDY and SIRIUS. Run from the repository root.
+# Robustness to noise: add random noise peaks to held-out test spectra and
+# predict, alone and with BUDDY and SIRIUS. Run from the repository root.
 set -e
-source running_scripts/compare.sh
+source experiments/running_scripts/compare.sh
 
 # DATA_TAG must name the data build the models were trained on, so the test
 # compounds stay unseen: the default, v2.5, is the v2.5.0 models' (the
@@ -11,12 +11,11 @@ source running_scripts/compare.sh
 DATA=./data/cl_pkl_${DATA_TAG:-v2.5}
 
 for INST in qtof orbitrap; do
-    python scripts/prepare_msms_chimeric.py \
+    python experiments/scripts/prepare_msms_noised.py \
         --mgf_data $DATA/${INST}_maxmin_test.mgf \
         --config_path ./msfiddle/config/fiddle_tcn_$INST.yml \
-        --out_dir ./data/chimeric/ --mix_ratios 90 70 50 --num_pairs 1000 --mz_tol 0.005
+        --out_path ./data/noised/noised_${INST}_test.mgf \
+        --noise_times 1 2 3 4 5 --num_spectra 1000
 
-    for RATIO in 90 70 50; do
-        compare ./data/chimeric/${INST}_maxmin_test_chimeric$RATIO.mgf $INST ${INST}_chimeric$RATIO
-    done
+    compare ./data/noised/noised_${INST}_test.mgf $INST ${INST}_noised
 done

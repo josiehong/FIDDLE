@@ -4,7 +4,7 @@
 # Run from the repository root with the raw data of train_release_v2.5.sh
 # (data/origin/).
 set -e
-source running_scripts/compare.sh
+source experiments/running_scripts/compare.sh
 
 DATA=./data/nist23_pkl
 
@@ -15,18 +15,18 @@ for spec in "qtof agilent nist20 nist23 mona waters gnps" "orbitrap nist20 nist2
     TCN=./check_point/fiddle_tcn_${INST}_nist23.pt
     RESCORE=./check_point/fiddle_rescore_${INST}_nist23.pt
 
-    python scripts/prepare_msms_nist23.py --dataset "$@" --instrument_type $INST \
+    python experiments/scripts/prepare_msms_nist23.py --dataset "$@" --instrument_type $INST \
         --config_path $CONFIG --pkl_dir $DATA/
 
-    python -u scripts/train_tcn_gpus_cl.py \
+    python -u experiments/scripts/train_tcn_gpus_cl.py \
         --train_data $DATA/${INST}_train.pkl --val_data $DATA/${INST}_val.pkl \
         --config_path $CONFIG --checkpoint_path $TCN --device 0 1
 
-    python scripts/prepare_augment_rescore.py \
+    python experiments/scripts/prepare_augment_rescore.py \
         --train_data $DATA/${INST}_train.pkl --val_data $DATA/${INST}_val.pkl \
         --config_path $CONFIG --resume_path $TCN --rescore_dir $DATA/ \
         --pos_cap 10 --neg_per_pos 8 --tolerance 50 --device 0
-    python scripts/train_rescore.py \
+    python experiments/scripts/train_rescore.py \
         --train_data $DATA/${INST}_rescore_train.pkl \
         --val_data $DATA/${INST}_rescore_val.pkl \
         --config_path $CONFIG --resume_path $TCN --checkpoint_path $RESCORE --device 0

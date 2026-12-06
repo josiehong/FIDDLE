@@ -8,7 +8,7 @@ before retraining.
 Rule out the installation
 -------------------------
 
-Run ``bash running_scripts/experiments_test_benchmark.sh --fiddle_only``, as
+Run ``bash experiments/running_scripts/experiments_test_benchmark.sh --fiddle_only``, as
 :ref:`reproducing-benchmarks` describes. If it matches the FIDDLE bars of the
 :doc:`benchmarks` figure, the installation and checkpoints are fine.
 
@@ -35,7 +35,7 @@ Check the input
    adduct labelled ``[M+H]+`` puts the neutral mass 22 Da off, and then no
    candidate can be right.
 5. Compare your precursor mass errors with the search window: 5 ppm for
-   Orbitrap, 10 ppm for Q-TOF and timsTOF. ``scripts/check_precursor_error.py``
+   Orbitrap, 10 ppm for Q-TOF and timsTOF. ``experiments/scripts/check_precursor_error.py``
    in the repository measures them. For larger errors, or precursors read from
    the M+1 isotope peak, set a wider ``post_processing.mass_tolerance`` or
    ``isotope_errors: [0, 1]`` in a copy of the config.

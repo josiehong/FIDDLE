@@ -12,7 +12,7 @@ Prepare rescore training and validation pairs.
   → <rescore_dir>/<stem>_rescore_train.pkl and <stem>_rescore_val.pkl
 
 Usage:
-    python scripts/prepare_augment_rescore.py \\
+    python experiments/scripts/prepare_augment_rescore.py \\
         --train_data ./data/cl_pkl_v2.5/qtof_maxmin_train.pkl \\
         --val_data ./data/cl_pkl_v2.5/qtof_maxmin_val.pkl \\
         --config_path ./msfiddle/config/fiddle_tcn_qtof.yml \\
@@ -37,7 +37,7 @@ from tqdm import tqdm
 import sys
 
 # Make the repo root importable so `msfiddle` resolves without an editable install.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.settings import load_config
 from msfiddle.dataset import MS2FDataset

@@ -181,7 +181,7 @@ msfiddle/check_point/
 logs/
 MERGE_PLAN.md
 
-# SIRIUS install (running_scripts/install_sirius.sh)
+# SIRIUS install (experiments/running_scripts/install_sirius.sh)
 tools/
 
 # BUDDY and SIRIUS output of the benchmark scripts

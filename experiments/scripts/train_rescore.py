@@ -16,7 +16,7 @@ reports. Pair-level AUC barely moves between runs whose top-1 differs by
 several points.
 
 Usage:
-    python scripts/train_rescore.py \\
+    python experiments/scripts/train_rescore.py \\
         --train_data ./data/rescore_v2.5_muon/qtof_maxmin_rescore_train.pkl \\
         --val_data ./data/rescore_v2.5_muon/qtof_maxmin_rescore_val.pkl \\
         --config_path ./msfiddle/config/fiddle_tcn_qtof.yml \\
@@ -40,7 +40,7 @@ import os
 import sys
 
 # Make the repo root importable so `msfiddle` resolves without an editable install.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.settings import load_config
 from msfiddle.model_tcn import MS2FNet_tcn, FormulaEncoder, RescoreHead, tcn_hash

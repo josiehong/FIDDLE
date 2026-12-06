@@ -14,7 +14,7 @@
 # and MANIFEST to the release's data and version.
 # --fiddle_only runs FIDDLE alone, as for experiments_test_benchmark.sh.
 set -e
-source running_scripts/compare.sh
+source experiments/running_scripts/compare.sh
 
 rebuild=""
 for arg in "$@"; do
@@ -40,15 +40,15 @@ if [ -n "$rebuild" ]; then
         [ -f "$f" ] || { echo "$f is missing; --rebuild_manifest needs the training data"; exit 1; }
     done
     echo "Splitting by the training data in $DATA; saving the split to $MANIFEST"
-    python scripts/remove_training_compounds.py \
+    python experiments/scripts/remove_training_compounds.py \
         --train_data $DATA/orbitrap_maxmin_{train,val}.mgf \
         --mgf ./data/casmi2016.mgf ./data/embl.mgf --manifest_out "$MANIFEST"
-    python scripts/remove_training_compounds.py \
+    python experiments/scripts/remove_training_compounds.py \
         --train_data $DATA/qtof_maxmin_{train,val}.mgf \
         --mgf ./data/casmi2017.mgf --manifest_out "$MANIFEST"
 elif [ -f "$MANIFEST" ]; then
     echo "Splitting by $MANIFEST"
-    python scripts/remove_training_compounds.py --manifest "$MANIFEST" \
+    python experiments/scripts/remove_training_compounds.py --manifest "$MANIFEST" \
         --mgf ./data/casmi2016.mgf ./data/casmi2017.mgf ./data/embl.mgf
 else
     echo "$MANIFEST is missing; build it with --rebuild_manifest"; exit 1
@@ -58,5 +58,5 @@ compare ./data/casmi2016_unseen.mgf orbitrap casmi2016_unseen
 compare ./data/casmi2017_unseen.mgf qtof casmi2017_unseen --config_path ./msfiddle/config/fiddle_tcn_casmi.yml
 compare ./data/embl_unseen.mgf orbitrap embl_unseen
 
-python scripts/plot_benchmarks.py $methods --subsets all unseen \
+python experiments/scripts/plot_benchmarks.py $methods --subsets all unseen \
     --csv ./result/benchmarks.csv --figure ./result/benchmarks.png

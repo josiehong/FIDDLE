@@ -9,7 +9,7 @@ their checkpoints and seeds on the same validation compounds, so one list
 covers both stages.
 
 Usage:
-    python scripts/export_split_manifest.py --pkl_dir ./data/cl_pkl_v2.5 \
+    python experiments/scripts/export_split_manifest.py --pkl_dir ./data/cl_pkl_v2.5 \
         --out ./timstof_split_v2.5.0.csv.gz
 """
 

@@ -13,7 +13,7 @@ from the zip archives in --raw_dir when a file is not unpacked (nist20 from
 nist.zip, for example). Libraries whose files are missing are skipped.
 
 Usage:
-    python scripts/check_precursor_origin.py --raw_dir ./data/origin/ \\
+    python experiments/scripts/check_precursor_origin.py --raw_dir ./data/origin/ \\
         [--dataset nist20 nist23 ...] [--limit N] [--out precursor_origin.csv]
 """
 
@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 # Make the repo root importable so `msfiddle` resolves without an editable install.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.utils.msms_utils import precursor_mz_calculator  # noqa: E402
 

@@ -15,12 +15,12 @@ out of the unseen set.
 
 Usage:
     # where the models were trained: split and save the manifest
-    python scripts/remove_training_compounds.py \\
+    python experiments/scripts/remove_training_compounds.py \\
         --train_data ./data/cl_pkl_v2.5/qtof_maxmin_train.mgf \\
                      ./data/cl_pkl_v2.5/qtof_maxmin_val.mgf \\
         --mgf ./data/casmi2017.mgf --manifest_out ./data/benchmark/unseen_v2.5.0.csv
     # anywhere: split by the manifest
-    python scripts/remove_training_compounds.py \\
+    python experiments/scripts/remove_training_compounds.py \\
         --manifest ./data/benchmark/unseen_v2.5.0.csv --mgf ./data/casmi2017.mgf
 """
 
@@ -35,7 +35,7 @@ from rdkit import Chem, RDLogger
 RDLogger.DisableLog("rdApp.*")
 
 # Make the repo root importable so `msfiddle` resolves without an editable install.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from msfiddle.utils import mgf_key_order
 
