@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing! This document explains how to set up your development environment, run tests, and submit changes.
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). To report a security problem, see the [security policy](SECURITY.md) instead of opening an issue.
+
 This repository contains both the research codebase (training/evaluation scripts in `scripts/`, experiment drivers in `running_scripts/`) and the installable `msfiddle` package (in `msfiddle/`). The package directory is the single source of truth for the shared core (`msfiddle/model_tcn.py`, `msfiddle/dataset.py`, `msfiddle/utils/`, `msfiddle/config/`) — research scripts import from it.
 
 ## Development Setup
