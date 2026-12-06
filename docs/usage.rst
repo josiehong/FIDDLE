@@ -325,23 +325,23 @@ are loaded once and reused:
    from msfiddle import MsFiddlePredictor
 
    predictor = MsFiddlePredictor(instrument_type="orbitrap", device="cpu")
-   results = predictor.predict_batch(
-       [
-           {
-               "id": "sample-1",
-               "mz_array": [60.0, 85.0, 100.0, 125.0, 150.0],
-               "intensity_array": [10.0, 50.0, 20.0, 35.0, 15.0],
-               "precursor_mz": 180.063,
-               "adduct": "[M+H]+",
-               "collision_energy": "Unknown",
-           }
-       ]
-   )
+   spectrum = {
+       "id": "sample-1",
+       "mz_array": [60.0, 85.0, 100.0, 125.0, 150.0],
+       "intensity_array": [10.0, 50.0, 20.0, 35.0, 15.0],
+       "precursor_mz": 180.063,
+       "adduct": "[M+H]+",
+       "collision_energy": "Unknown",
+   }
+   results = predictor.predict_batch([spectrum])
 
 Candidate formulas from another tool, such as SIRIUS or BUDDY, can be passed
 per spectrum as ``extra_formulas``. They seed refinement next to FIDDLE's own
 prediction, as ``--sirius_path`` does for MGF files, and each record's
-metadata reports what became of them:
+metadata reports what became of them. Refinement keeps only formulas within
+the per-element limits of every starting formula, so the extra formulas also
+narrow the search around FIDDLE's prediction, as in the benchmark results with
+BUDDY and SIRIUS:
 
 .. code-block:: python
 

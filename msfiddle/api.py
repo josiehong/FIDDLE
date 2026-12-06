@@ -296,7 +296,8 @@ class MsFiddlePredictor:
 
         records = []
         for prediction, external in zip(predictions, extras):
-            usable = [f for f, status, _ in external if status == "usable"]
+            # Canonical forms: element symbols with nonzero counts only
+            usable = [key for _, status, key in external if status == "usable"]
             start_time = time.time()
             refined_results, neutral_mass = self._refine_and_rescore(
                 prediction, top_k, extra_formulas=usable

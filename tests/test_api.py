@@ -366,11 +366,11 @@ def test_predict_batch_seeds_extra_formulas_and_reports_them(monkeypatch, tmp_pa
         monkeypatch, tmp_path, ["C8H10O", "C7H6N2", "C6H10O2"]
     )
     far = "C20H30O5"  # hundreds of Da from the precursor
-    extra = ["H6C7N2", "C6H10O2", far, "C5H8Si", "not a formula", None]
+    extra = ["H6C7N2", "C6H10O2Si0", far, "C5H8Si", "not a formula", None]
     record = predictor.predict_batch([_spectrum(extra_formulas=pd.Series(extra))])[0]
 
     # only formulas FIDDLE can model reach refinement; missing values are skipped
-    assert seen["extra_formulas"] == ["H6C7N2", "C6H10O2", far]
+    assert seen["extra_formulas"] == ["C7H6N2", "C6H10O2", far]  # canonical
     sources = [c["metadata"]["sources"] for c in record["candidates"]]
     assert sources == [["tcn_prediction"], ["external"], ["external"]]
     report = {
@@ -379,7 +379,7 @@ def test_predict_batch_seeds_extra_formulas_and_reports_them(monkeypatch, tmp_pa
     }
     assert report == {
         "H6C7N2": ("returned", 2),  # element order ignored
-        "C6H10O2": ("returned", 3),
+        "C6H10O2Si0": ("returned", 3),  # a zero count is no element
         far: ("outside_mass_window", None),
         "C5H8Si": ("unmodeled_elements", None),
         "not a formula": ("invalid_formula", None),
