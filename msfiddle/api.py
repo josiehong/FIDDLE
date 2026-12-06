@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+import pickle
 import re
 import sys
 import time
@@ -906,11 +907,9 @@ class MsFiddlePredictor:
             num_params = sum(p.numel() for p in model.parameters())
             print(f"# MS2FNet_tcn Params: {num_params}")
             print("Loading the formula prediction model...")
-        state_dict = torch.load(
-            self.resume_path,
-            map_location=self.device,
-            weights_only=False,
-        )["model_state_dict"]
+        state_dict = _load_checkpoint(torch, self.resume_path, self.device)[
+            "model_state_dict"
+        ]
         model.load_state_dict(_strip_module_prefix(state_dict))
         model.eval()
         if len(self.device_ids) > 1:
@@ -924,11 +923,7 @@ class MsFiddlePredictor:
             )
             print(f"# Rescore Params: {n_params}")
             print("Loading the rescore model...")
-        ckpt = torch.load(
-            self.rescore_resume_path,
-            map_location=self.device,
-            weights_only=False,
-        )
+        ckpt = _load_checkpoint(torch, self.rescore_resume_path, self.device)
         formula_encoder.load_state_dict(ckpt["formula_encoder_state_dict"])
         rescore_head.load_state_dict(ckpt["rescore_head_state_dict"])
         expected = ckpt.get("tcn_hash")  # absent in older checkpoints
@@ -1692,6 +1687,17 @@ def _resolve_torch_device(
     if not device_ids:
         return torch.device("cpu"), []
     return torch.device(f"cuda:{device_ids[0]}"), device_ids
+
+
+def _load_checkpoint(torch: Any, path: Path, device: Any) -> dict[str, Any]:
+    """Load only tensors and plain values: other pickled objects can run code."""
+    try:
+        return torch.load(path, map_location=device, weights_only=True)
+    except pickle.UnpicklingError as exc:
+        raise ValueError(
+            f"{path} holds more than model weights, and loading it could run code. "
+            "msfiddle loads checkpoints that hold only state dicts and plain values."
+        ) from exc
 
 
 def _strip_module_prefix(state_dict: Mapping[str, Any]) -> OrderedDict[str, Any]:

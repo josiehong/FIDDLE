@@ -36,7 +36,7 @@ setup(
         "pyteomics",
     ],
     extras_require={
-        "inference": ["torch"],
+        "inference": ["torch>=1.13"],  # torch.load(weights_only=True)
     },
     entry_points={
         "console_scripts": [

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Model checkpoints are loaded with `torch.load(weights_only=True)`, so a tampered `.pt` file can no longer run code when loaded. The released checkpoints load unchanged. A checkpoint that holds more than state dicts and plain values is refused with a `ValueError` naming the file. The `inference` extra now needs `torch>=1.13`.
+
 ## [2.5.1] - 2026-12-05
 
 Easier use from other tools, such as agent skills that pass SIRIUS candidates to FIDDLE. The models are the v2.5.0 ones (`msfiddle-download-models` installs them into `~/.msfiddle/check_point/v2.5.0`, as before), and predictions are unchanged.

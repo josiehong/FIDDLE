@@ -1,3 +1,4 @@
+import datetime
 import warnings
 
 import pytest
@@ -258,6 +259,16 @@ def test_warns_when_the_rescore_model_belongs_to_another_tcn(tmp_path, matching)
         predictor._ensure_models_loaded()
     mismatch = [w for w in caught if "different TCN" in str(w.message)]
     assert len(mismatch) == (0 if matching else 1)
+
+
+def test_checkpoint_with_more_than_weights_is_refused(tmp_path):
+    torch = pytest.importorskip("torch")
+    path = tmp_path / "tcn.pt"
+    torch.save({"model_state_dict": {}, "saved_on": datetime.date(2026, 1, 1)}, path)
+    with pytest.raises(ValueError, match="holds more than model weights"):
+        api._load_checkpoint(torch, path, "cpu")
+    torch.save({"model_state_dict": {"w": torch.ones(2)}, "epoch": 3}, path)
+    assert api._load_checkpoint(torch, path, "cpu")["epoch"] == 3
 
 
 def test_warns_when_no_external_result_matches_a_spectrum():

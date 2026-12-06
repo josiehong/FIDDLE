@@ -10,4 +10,4 @@ Please do not open a public issue. Email josieexception@outlook.com with a descr
 
 ## Model and data files
 
-msfiddle loads model checkpoints with `torch.load` and training data with `pickle`. Both can run code from the file they read. Use only the checkpoints that `msfiddle download` installs, or files from a source you trust.
+msfiddle loads model checkpoints with `torch.load(weights_only=True)`, which reads only tensors and plain values and refuses other objects. Training data for the experiment scripts is read with `pickle`, which can run code from the file it reads, so load only data files from a source you trust.
