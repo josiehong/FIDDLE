@@ -4,6 +4,7 @@ import sys
 
 from .download import get_checkpoint_dir
 from .api import MsFiddlePredictor
+from . import __version__
 
 
 def _checkpoint_error_message(missing_paths):
@@ -311,6 +312,9 @@ def build_parser():
             "Without a subcommand, the arguments are passed to 'predict'."
         ),
     )
+    parser.add_argument(
+        "--version", action="version", version=f"msfiddle {__version__}"
+    )
     sub = parser.add_subparsers(
         dest="command", metavar="{predict,validate,download,paths}"
     )
@@ -360,7 +364,11 @@ def build_parser():
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # Keep the pre-subcommand form working: `msfiddle --test_data ...`
-    if argv and argv[0] not in SUBCOMMANDS and argv[0] not in ("-h", "--help"):
+    if (
+        argv
+        and argv[0] not in SUBCOMMANDS
+        and argv[0] not in ("-h", "--help", "--version")
+    ):
         argv = ["predict"] + argv
     parser = build_parser()
     args = parser.parse_args(argv)

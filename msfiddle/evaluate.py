@@ -56,10 +56,11 @@ def _read_mgf(path: str | os.PathLike[str]) -> list[dict]:
     from pyteomics import mgf
 
     # Sequential read: the indexed reader drops untitled and repeated titles.
-    return [
-        {**spec.get("params", {}), "_peak_count": len(spec.get("m/z array", []))}
-        for spec in mgf.read(str(path), use_index=False)
-    ]
+    with mgf.read(str(path), use_index=False) as reader:
+        return [
+            {**spec.get("params", {}), "_peak_count": len(spec.get("m/z array", []))}
+            for spec in reader
+        ]
 
 
 def _truth_from_params(params: dict) -> Optional[tuple]:

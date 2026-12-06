@@ -233,6 +233,23 @@ def test_resolve_collision_energy_modes():
         resolve_collision_energy("20,40,60", "average")
 
 
+def _murcko_decompose_works():
+    """False for RDKit builds whose MurckoDecompose raises 'bad any cast' for
+    every molecule: the 2026.9.2 and 2026.9.3 macOS arm64 wheels
+    (rdkit/rdkit#9836)."""
+    from rdkit import Chem
+
+    try:
+        Chem.MurckoDecompose(Chem.MolFromSmiles("c1ccccc1O"))
+    except RuntimeError:
+        return False
+    return True
+
+
+@pytest.mark.skipif(
+    not _murcko_decompose_works(),
+    reason="this RDKit build's MurckoDecompose is broken (rdkit/rdkit#9836)",
+)
 def test_split_by_scaffold_keeps_scaffolds_together():
     benzenes = ["c1ccccc1O", "c1ccccc1N", "c1ccccc1C"]
     cyclohexanes = ["C1CCCCC1O", "C1CCCCC1N"]
