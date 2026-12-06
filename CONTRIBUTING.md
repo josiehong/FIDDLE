@@ -70,11 +70,11 @@ Please open an issue before starting work on larger changes.
 
 ## Submitting a Pull Request
 
-1. Fork the repository and create a branch from `main`
+1. Fork the repository and create a branch from `dev`
 2. Make your changes and add tests if applicable
 3. Format your code: `black .`
 4. Ensure all tests pass: `pytest tests/ -v`
-5. Open a pull request against `main` with a clear description of what was changed and why
+5. Open a pull request against `dev` and fill in the template. `main` only receives release merges from `dev`
 
 ## Reporting Issues
 
